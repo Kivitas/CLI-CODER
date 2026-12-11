@@ -1,0 +1,105 @@
+{
+  // CLI CODER settings — copy to ~/.cli-coder/settings.json (user-wide) or
+  // .cli-coder/settings.json (this project). JSONC: comments and trailing
+  // commas are allowed. String values may use $VAR or ${VAR} interpolation.
+  //
+  // Precedence (low to high): defaults < system < user < workspace < env < CLI flags.
+  // Legacy .env (CLI_CODER_MODEL, provider keys) still works and is unchanged.
+
+  "general": {
+    "preferredEditor": "",                // e.g. "code --wait" or "vim"; falls back to $EDITOR
+    "outputStyle": "default",             // default | Concise | Proactive | Explanatory | Learning | <custom name in output-styles/>
+    "vimMode": false,                     // vim keybindings in the prompt
+    "enableAutoUpdate": false,            // reserved (no auto-updater shipped)
+    "defaultFileEncoding": "utf-8",       // utf-8 | utf-8-bom
+    "language": {
+      "ui": "",                           // UI language tag, e.g. "en-US" (reserved)
+      "output": ""                        // LLM output language, e.g. "English" — appended to the system prompt
+    }
+  },
+
+  "model": {
+    "name": "",                           // e.g. "anthropic/claude-sonnet-5-5" (any LiteLLM model string)
+    "fastModel": "",                      // fast-role model (Qwen Code parity; /model fast)
+    "advisorModel": "",                   // advisor-role model (/model advisor)
+    "visionModel": "",                    // vision-role model (/model vision)
+    "imageModel": "",                     // image-role model (/model image)
+    "compactionModel": "",                // compaction-role model (/model compaction)
+    "generationConfig": {
+      "temperature": null,                // null = provider default
+      "maxTokens": null,
+      "topP": null,
+      "enableCacheControl": true          // reserved (LiteLLM handles caching hints)
+    }
+  },
+
+  "reasoning": {
+    "effort": "",                       // "" | low | medium | high | xhigh | max (per-provider mapping; /effort)
+    "autoScaleForSmallModels": true,    // small/fast models auto-get high effort; flagships low
+    "thinkBeforeAnswer": false          // inject think-step-by-step instructions (/think on)
+  },
+
+  "context": {
+    "maxContextChars": 120000,            // history chars sent per request (CLI_CODER_CONTEXT_CHARS overrides)
+    "fileFiltering": {
+      "enableFuzzySearch": true,          // reserved
+      "respectGitIgnore": true            // .cli-coderignore + .gitignore filter @file scans
+    }
+  },
+
+  "tools": {
+    "approvalMode": "default",            // plan | default | auto-edit | auto | yolo
+    "enableBackups": true                 // checkpoints before edits (see /restore)
+  },
+
+  "permissions": {
+    "allow": [],                          // e.g. ["Bash(git status*)", "Edit(src/**)"]
+    "ask": [],                            // e.g. ["Bash(git push*)"]
+    "deny": [],                           // e.g. ["Bash(rm -rf*)"]
+    "additionalDirectories": []           // extra dirs shown by /cd show (see /dir add)
+  },
+
+  "ui": {
+    "theme": "default",                   // default | dark | light | mono | solarized | night | ocean | high-contrast | themes/<name>.json
+    "showStatusLine": true,
+    "statusLine": "",                     // custom template, e.g. "{model} :: {mode} :: {tokens}"
+    "statusLinePreset": "default",        // default | compact | detailed | minimal
+    "showThinking": true
+  },
+
+  "webSearch": {
+    "enabled": true,
+    "backend": "auto",                    // auto | duckduckgo | brave | tavily | exa | searxng | custom
+    "apiKey": "",                         // $TAVILY_API_KEY / $EXA_API_KEY / $BRAVE_API_KEY also work
+    "endpoint": "",                       // SearXNG base URL ($SEARXNG_URL) or custom JSON endpoint ($CLI_CODER_SEARCH_ENDPOINT)
+    "maxResults": 5,
+    "maxPerSession": 200,                 // hard cap per session (max 10000)
+    "timeoutSeconds": 20
+  },
+
+  "webFetch": {
+    "enabled": true,
+    "maxChars": 20000,
+    "timeoutSeconds": 30
+  },
+
+  "memory": {
+    "enableManagedAutoMemory": false,     // auto-extract memories after turns (reserved)
+    "enableTeamMemory": false             // share .cli-coder/team-memory/ via git
+  },
+
+  "output": {
+    "format": "text"                      // text | json | stream-json (headless default)
+  },
+
+  "mcpServers": {
+    // stdio MCP servers, started at session start. Example:
+    // "filesystem": {
+    //   "command": "npx",
+    //   "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/dir"],
+    //   "timeout": 30000
+    // }
+  },
+
+  "env": {}                               // extra env for MCP subprocesses is set per-server under "env"
+}

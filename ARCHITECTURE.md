@@ -2,6 +2,56 @@
 
 CLI CODER has three layers: bootstrapping (Windows launcher), a REPL controller that handles chat and commands, and an autonomous agent router that hands coding tasks to mini-swe-agent. Windows-specific fixes live in a small patch script.
 
+v1.4 adds a Qwen Code–style customisation layer in six modules, all loaded
+best-effort so a bare `python main.py` keeps working with zero config files:
+
+- `settings.py` — layered JSONC settings (system → user → workspace → system →
+  env → CLI), `$VAR` interpolation, dotted-key access, `/settings` save.
+- `permissions.py` — approval modes (`plan/default/auto-edit/auto/yolo`), glob
+  allow/ask/deny rules, the `auto` classifier, destructive-command guardrail.
+  `web_search`/`web_fetch` are treated as read-only (allowed except in plan
+  mode, subject to `webSearch.enabled`/`webFetch.enabled` and deny rules).
+- `themes.py` — built-in + custom JSON themes applied to the rich console.
+- `extend.py` — memory-file loading (with `@path` expansion), `@file` mentions,
+  `.cli-coderignore` filtering, skills/custom commands/agents discovery,
+  hooks, extensions listing, MCP stdio client, session store
+  (`~/.cli-coder/projects/<cwd>/sessions/*.jsonl`), status line
+  (presets `default`/`compact`/`detailed`/`minimal`, custom templates).
+- `webtools.py` — stdlib-only web search backends (DuckDuckGo HTML,
+  Brave, Tavily, Exa, SearXNG, custom JSON endpoint) behind one envelope
+  (`SearchRequest`/`SearchResponse`, per-session caps, domain filters), plus
+  `web_fetch` with an SSRF guard and HTML→text extraction. HTTP is injectable
+  (`http_get`) so tests run fully offline.
+- `reasoning.py` — reasoning/effort engine: model-size hints, auto effort
+  scaling (small models `high`, flagships `low`), per-provider kwargs
+  (OpenAI/xAI `reasoning_effort`, Anthropic thinking budgets, Gemini
+  `thinking_config`, OpenRouter `reasoning`), and the think/plan system
+  prompts. `_generation_kwargs()` in `main.py` applies them only to
+  interactive/tool sessions (or explicit overrides), keeping one-shot and
+  bare-session requests byte-identical to v1.3.
+- `config.py` holds the provider catalog: each `Provider` carries curated
+  `models`; `group_models()`/`search_models()`/`choose_model()` power the
+  `/model` picker (Recent first, grouped, tier-tagged, filters) and `/models`.
+  `MODEL_ROLES` + `model_for_role()`/`set_model_for_role()` implement Qwen
+  Code-style per-role models (`fast`/`advisor`/`vision`/`image`/`compaction`,
+  main-model fallback).
+
+`main.py` ties them together: `bootstrap_session()` loads settings, context
+files, skills, commands, agents, hooks, themes and MCP servers onto the
+`Session` at startup; `chat()` runs the tool loop (built-in file/shell/web
+tools + `mcp__*` tools, checkpoint-before-edit, approval-gated); `repl()` uses
+prompt_toolkit (history file, completion, multiline, vim, status line) with
+`!`/`@agent`/`@file`/`think:` prefixes. `--safe-mode`/`--bare` skips all of it.
+The options registry (`OPTIONS_REGISTRY` in `main.py`, driven by `/options-ui`)
+is the single catalogue of friendly toggles; `_toggle_option()` persists and
+applies side effects (theme, vim, approval mode, output format, show-thinking,
+effort, think-before-answer). `/think` runs a scratch-session pre-pass whose
+plan is folded into the real turn; `/tasks` keeps a session-local task board;
+`/doctor`/`/cost` are read-only diagnostics over the same session state.
+
+Checkpoints are full-tree copies under `.cli-coder/checkpoints/<id>/` taken
+before tool edits and by `/code`; `/restore <id>` copies them back.
+
 ## 1. Bootstrapping (`cli_coder.cmd`, built locally)
 
 The goal is "zero friction" on Windows, where Python versions, virtual environments and PATH settings are hard to manage.
